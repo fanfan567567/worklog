@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作流水 · 每日记录</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#fff; --ink:#1a1d23; --ink2:#5a6270; --ink3:#8b93a1;
+  --line:#e3e6eb; --line2:#eef0f3; --accent:#3b6fe0; --accent-soft:#eaf0fd;
+  --good:#1f8a5b; --good-soft:#e7f5ee; --warn:#b7791f; --warn-soft:#fdf3e2;
+  --bad:#c0392b; --bad-soft:#fbeae8; --doing:#3b6fe0; --doing-soft:#eaf0fd;
+  --r:10px; --shadow:0 1px 2px rgba(16,24,40,.05),0 4px 12px rgba(16,24,40,.04);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#14161a; --panel:#1c1f25; --ink:#e8eaed; --ink2:#a8b0bd; --ink3:#7b8391;
+    --line:#2c3038; --line2:#242830; --accent:#6f95f0; --accent-soft:#222b40;
+    --good:#4bb787; --good-soft:#1c2e26; --warn:#d9a441; --warn-soft:#2e2718;
+    --bad:#e06c5c; --bad-soft:#30211f; --doing:#6f95f0; --doing-soft:#222b40;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 12px rgba(0,0,0,.2);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 20px 80px}
+header h1{font-size:21px;margin:0 0 4px;letter-spacing:-.2px}
+header p{margin:0;color:var(--ink2);font-size:13px}
+
+nav{display:flex;gap:4px;margin:18px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{
+  appearance:none;border:0;background:none;font:inherit;color:var(--ink2);cursor:pointer;
+  padding:9px 14px;border-bottom:2px solid transparent;white-space:nowrap;
+}
+nav button:hover{color:var(--ink)}
+nav button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+.panel h2{font-size:15px;margin:0 0 3px}
+.panel .sub{color:var(--ink2);font-size:12.5px;margin:0 0 14px}
+.hide{display:none!important}
+
+input[type=text],input[type=date],input[type=number],select,textarea{
+  width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);
+  color:var(--ink);font:inherit;font-size:13.5px;
+}
+textarea{resize:vertical;min-height:76px;line-height:1.7}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+button.btn{
+  appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;
+  font-size:13px;padding:7px 13px;border-radius:8px;cursor:pointer;white-space:nowrap;
+}
+button.btn:hover{border-color:var(--ink3)}
+button.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.btn.pri:hover{filter:brightness(1.07)}
+button.btn.sm{padding:4px 9px;font-size:12px}
+button.btn.danger{color:var(--bad);border-color:var(--bad)}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+label.fl{display:block;font-size:12px;color:var(--ink2);margin:0 0 5px;font-weight:600}
+
+/* 日期栏 */
+.datebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.datebar .cur{font-size:17px;font-weight:700;letter-spacing:-.3px;flex:1;min-width:160px}
+.datebar .cur small{font-size:12.5px;font-weight:400;color:var(--ink2);margin-left:8px}
+.datebar input[type=date]{width:auto;max-width:160px}
+.datebar .badge{font-size:11.5px;padding:2px 8px;border-radius:20px;background:var(--good-soft);color:var(--good);font-weight:600}
+
+/* 14天条 */
+.strip{display:flex;gap:4px;margin-bottom:16px;overflow-x:auto;padding-bottom:2px}
+.strip .d{
+  flex:1;min-width:44px;border:1px solid var(--line);border-radius:7px;padding:6px 2px;
+  text-align:center;cursor:pointer;background:var(--panel);font-size:11px;color:var(--ink3);
+}
+.strip .d:hover{border-color:var(--ink3)}
+.strip .d b{display:block;font-size:14px;color:var(--ink2);font-weight:600}
+.strip .d.has{background:var(--accent-soft);border-color:var(--accent)}
+.strip .d.has b{color:var(--accent)}
+.strip .d.cur{outline:2px solid var(--accent);outline-offset:1px}
+.strip .d .dot{display:block;height:3px;width:14px;margin:3px auto 0;border-radius:2px;background:var(--line)}
+.strip .d.has .dot{background:var(--accent)}
+
+/* 添加表单 */
+.addrow{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.addrow input[type=text]{flex:1 1 240px;min-width:0}
+.addrow input.proj{flex:0 1 130px;min-width:110px}
+.addrow select{flex:0 1 110px;min-width:100px}
+
+/* 条目 */
+.items{display:flex;flex-direction:column;gap:6px}
+.item{
+  display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);
+  border-radius:8px;background:var(--bg);
+}
+.item:hover{border-color:var(--ink3)}
+.item .st{
+  appearance:none;border:0;cursor:pointer;font:inherit;font-size:11.5px;font-weight:600;
+  padding:3px 9px;border-radius:20px;flex:none;margin-top:1px;
+}
+.st.todo{background:var(--line2);color:var(--ink2)}
+.st.doing{background:var(--doing-soft);color:var(--doing)}
+.st.done{background:var(--good-soft);color:var(--good)}
+.st.blocked{background:var(--bad-soft);color:var(--bad)}
+.item .tx{flex:1;min-width:0;cursor:text;word-break:break-word}
+.item.done .tx{color:var(--ink3);text-decoration:line-through}
+.item .pj{font-size:11px;padding:2px 7px;border-radius:4px;background:var(--line2);color:var(--ink2);flex:none;margin-top:1px;white-space:nowrap}
+.item .acts{display:flex;gap:3px;flex:none;opacity:0;transition:opacity .12s}
+.item:hover .acts,.item:focus-within .acts{opacity:1}
+.item .acts button{
+  appearance:none;border:0;background:none;color:var(--ink3);cursor:pointer;font-size:12px;
+  padding:2px 5px;border-radius:5px;
+}
+.item .acts button:hover{background:var(--line2);color:var(--ink)}
+.item .acts button.del:hover{color:var(--bad)}
+.item input.edit{flex:1;min-width:0;padding:4px 7px;font-size:13.5px}
+
+.empty{color:var(--ink3);font-size:13px;text-align:center;padding:20px 0}
+
+/* 提示条 */
+.tip{
+  background:var(--accent-soft);border-radius:var(--r);padding:13px 15px;margin-bottom:16px;font-size:13px;
+  display:flex;gap:12px;align-items:flex-start;
+}
+.tip .body{flex:1;min-width:0}
+.tip b{font-weight:600}
+.tip ul{margin:6px 0 0;padding-left:18px}
+.tip li{margin:2px 0}
+.tip button{flex:none}
+.carry{
+  display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--warn-soft);
+  border-radius:8px;margin-bottom:12px;font-size:13px;
+}
+.carry span{flex:1;min-width:0}
+
+/* 焦点 */
+.panel.focus{border-color:var(--accent);border-width:2px}
+.panel.focus h2{color:var(--accent)}
+.focusitem{
+  display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);
+  border-radius:8px;background:var(--panel);
+}
+.focusitem .n{
+  flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;margin-top:1px;
+}
+.focusitem .tx{flex:1;min-width:0;font-size:14.5px;font-weight:500;cursor:text;word-break:break-word}
+.focusitem.done .tx{color:var(--ink3);text-decoration:line-through}
+.focusitem .acts{display:flex;gap:3px;flex:none;opacity:0;transition:opacity .12s}
+.focusitem:hover .acts,.focusitem:focus-within .acts{opacity:1}
+.focusitem .acts button{
+  appearance:none;border:0;background:none;color:var(--ink3);cursor:pointer;font-size:12px;padding:2px 6px;border-radius:5px;
+}
+.focusitem .acts button:hover{background:var(--line2);color:var(--ink)}
+.focusitem .acts button.del:hover{color:var(--bad)}
+.focusitem input.edit{flex:1;min-width:0;padding:4px 7px;font-size:14px}
+.focushint{font-size:12px;color:var(--ink3);margin-top:10px}
+
+/* 状态自评 */
+.moods{display:flex;gap:8px;flex-wrap:wrap}
+.mood{
+  flex:1 1 96px;min-width:88px;border:1px solid var(--line);border-radius:8px;padding:10px 8px;
+  text-align:center;cursor:pointer;background:var(--bg);font-size:13px;
+}
+.mood:hover{border-color:var(--ink3)}
+.mood b{display:block;font-size:19px;line-height:1.2;margin-bottom:3px;font-weight:700}
+.mood.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.mood.on b{color:var(--accent)}
+
+/* 卡点看板 */
+.blk{
+  display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);
+  border-radius:8px;background:var(--bg);margin-bottom:7px;
+}
+.blk:hover{border-color:var(--ink3)}
+.blk .age{
+  flex:none;font-size:11px;padding:3px 8px;border-radius:20px;font-weight:600;white-space:nowrap;margin-top:1px;
+}
+.blk .age.fresh{background:var(--good-soft);color:var(--good)}
+.blk .age.mid{background:var(--warn-soft);color:var(--warn)}
+.blk .age.old{background:var(--bad-soft);color:var(--bad)}
+.blk .body{flex:1;min-width:0}
+.blk .tx{font-size:13.5px;word-break:break-word;margin-bottom:4px}
+.blk .meta{display:flex;gap:8px;font-size:11.5px;color:var(--ink3);flex-wrap:wrap;align-items:center}
+.blk .meta .pj{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--line2);color:var(--ink2)}
+.blk .acts{flex:none;display:flex;gap:5px}
+.blk.resolved{opacity:.6}
+.blk.resolved .tx{text-decoration:line-through;color:var(--ink3)}
+.blkempty{color:var(--ink3);font-size:13px;text-align:center;padding:26px 0}
+
+/* 时间线 */
+.tl-day{border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px;overflow:hidden;background:var(--panel)}
+.tl-day .hd{
+  padding:9px 13px;background:var(--bg);border-bottom:1px solid var(--line2);
+  display:flex;gap:10px;align-items:center;cursor:pointer;
+}
+.tl-day .hd:hover{background:var(--accent-soft)}
+.tl-day .hd .dt{font-weight:600;font-size:13.5px}
+.tl-day .hd .wd{color:var(--ink2);font-size:12px}
+.tl-day .hd .cnt{margin-left:auto;color:var(--ink3);font-size:12px}
+.tl-day .bd{padding:10px 13px}
+.tl-sec{font-size:11.5px;color:var(--ink3);font-weight:600;margin:8px 0 4px}
+.tl-sec:first-child{margin-top:0}
+.tl-li{display:flex;gap:8px;align-items:baseline;font-size:13px;padding:2px 0}
+.tl-li .st{font-size:10.5px;padding:2px 7px}
+.tl-li .tx{flex:1;min-width:0;word-break:break-word}
+.tl-li.done .tx{color:var(--ink3);text-decoration:line-through}
+.tl-li .pj{font-size:10.5px;padding:1px 6px;border-radius:4px;background:var(--line2);color:var(--ink2);flex:none}
+.tl-note{font-size:13px;color:var(--ink2);white-space:pre-wrap;word-break:break-word}
+mark{background:var(--warn-soft);color:var(--ink);padding:0 2px;border-radius:3px}
+
+/* 项目 */
+.pjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.pjcard{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;background:var(--bg);cursor:pointer}
+.pjcard:hover{border-color:var(--accent)}
+.pjcard .nm{font-weight:600;font-size:14px;margin-bottom:6px;word-break:break-word}
+.pjcard .nums{display:flex;gap:12px;font-size:12px;color:var(--ink2);flex-wrap:wrap}
+.pjcard .nums b{color:var(--ink);font-weight:600}
+.pjcard .bar{height:5px;border-radius:3px;background:var(--line2);margin-top:9px;overflow:hidden;display:flex}
+.pjcard .bar i{display:block;height:100%}
+.pjcard .bar i.d{background:var(--good)}
+.pjcard .bar i.g{background:var(--doing)}
+.pjcard .bar i.t{background:var(--line)}
+.pjcard .bar i.b{background:var(--bad)}
+
+/* 统计 */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.metric{border:1px solid var(--line);border-radius:8px;padding:11px 13px;background:var(--bg)}
+.metric .k{font-size:11.5px;color:var(--ink2);margin-bottom:2px}
+.metric .v{font-size:21px;font-weight:700;letter-spacing:-.4px}
+.metric .v small{font-size:12px;font-weight:500;color:var(--ink2)}
+
+.filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.filters input[type=text]{flex:1 1 200px;min-width:0}
+.filters select{flex:0 1 130px;min-width:110px}
+.out{
+  background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;
+  font:12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;
+  word-break:break-word;max-height:380px;overflow:auto;color:var(--ink);
+}
+.hint{font-size:12px;color:var(--ink3);margin-top:8px}
+.warnbox{background:var(--warn-soft);border-radius:8px;padding:10px 13px;font-size:12.5px;margin-bottom:14px}
+@media(max-width:640px){
+  .wrap{padding:16px 12px 60px}
+  .item .acts{opacity:1}
+  .addrow input.proj,.addrow select{flex:1 1 100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>工作流水 · 每日记录</h1>
+  <p>今天做了什么、卡在哪、明天接着干什么。纯本地,不联网,数据存在你自己的浏览器里。</p>
+</header>
+
+<nav id="nav">
+  <button data-tab="today" class="on">今日记录</button>
+  <button data-tab="blockers">卡点看板</button>
+  <button data-tab="timeline">时间线</button>
+  <button data-tab="projects">项目</button>
+  <button data-tab="backup">统计与备份</button>
+</nav>
+
+<!-- ================= 今日 ================= -->
+<section id="tab-today">
+  <div id="onboard"></div>
+
+  <div class="panel focus">
+    <h2>今日焦点</h2>
+    <p class="sub">今天不管有多少活,只挑 3 件写在这里。写多了就等于没写。</p>
+    <div class="addrow">
+      <input type="text" id="focusText" placeholder="今天最要紧的一件事是什么?" autocomplete="off">
+      <button class="btn pri" id="btnFocus">设为焦点</button>
+    </div>
+    <div class="items" id="focusList"></div>
+    <div id="focusEmpty" class="empty" style="padding:14px 0">还没定焦点。上面写一件,回车。</div>
+  </div>
+
+  <div class="panel">
+    <div class="datebar">
+      <button class="btn sm" id="btnPrev">← 前一天</button>
+      <div class="cur" id="curDate"></div>
+      <button class="btn sm" id="btnNext">后一天 →</button>
+      <input type="date" id="datePick">
+      <button class="btn sm" id="btnToday">回到今天</button>
+    </div>
+    <div class="strip" id="strip"></div>
+    <div id="carryBox"></div>
+  </div>
+
+  <div class="panel">
+    <h2>今日状态</h2>
+    <p class="sub">一句话记下今天的感受。攒够两周,能看出你是真的状态差,还是只是那天活难。</p>
+    <div class="moods" id="moods"></div>
+    <div style="margin-top:12px">
+      <input type="text" id="moodNote" placeholder="可选:为什么这么选?" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>今日工作</h2>
+    <p class="sub">点状态标签切换:待办 → 进行中 → 已完成 → 卡住。点文字可以直接改。</p>
+    <div class="addrow">
+      <input type="text" id="addText" placeholder="做了什么?回车添加" autocomplete="off">
+      <input type="text" id="addProj" class="proj" placeholder="项目" list="projList" autocomplete="off">
+      <select id="addStatus">
+        <option value="todo">待办</option><option value="doing">进行中</option>
+        <option value="done">已完成</option><option value="blocked">卡住</option>
+      </select>
+      <button class="btn pri" id="btnAdd">添加</button>
+    </div>
+    <datalist id="projList"></datalist>
+    <div class="items" id="items"></div>
+  </div>
+
+  <div class="panel">
+    <h2>卡点</h2>
+    <p class="sub">今天遇到的障碍。写清楚卡在哪,明天回来才不用重新想一遍。</p>
+    <div class="addrow">
+      <input type="text" id="blkText" placeholder="卡在哪了?回车添加" autocomplete="off">
+      <input type="text" id="blkProj" class="proj" placeholder="项目" list="projList" autocomplete="off">
+      <button class="btn" id="btnBlk">添加</button>
+    </div>
+    <div class="items" id="blockers"></div>
+  </div>
+
+  <div class="panel">
+    <h2>明日计划</h2>
+    <p class="sub">今天写下的明天要做的事,明天会出现在这里,一键结转成今日工作。</p>
+    <div class="addrow">
+      <input type="text" id="nxtText" placeholder="明天要做什么?回车添加" autocomplete="off">
+      <input type="text" id="nxtProj" class="proj" placeholder="项目" list="projList" autocomplete="off">
+      <button class="btn" id="btnNxt">添加</button>
+    </div>
+    <div class="items" id="nexts"></div>
+  </div>
+
+  <div class="panel">
+    <h2>备注</h2>
+    <p class="sub">流水账之外的东西:临时想到的点子、待确认的事、给未来的自己留句话。自动保存。</p>
+    <textarea id="note" placeholder="随便写,自动保存。"></textarea>
+  </div>
+
+  <div class="panel">
+    <h2>导出这天</h2>
+    <p class="sub">生成 Markdown,可以直接贴到周报、提交记录或者任何地方。</p>
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <button class="btn pri" id="btnGen">生成 Markdown</button>
+      <button class="btn" id="btnCopy">复制</button>
+      <button class="btn" id="btnDl">下载 .md</button>
+    </div>
+    <div class="out" id="mdOut">先记点东西,再点「生成 Markdown」。</div>
+  </div>
+</section>
+
+<!-- ================= 卡点看板 ================= -->
+<section id="tab-blockers" class="hide">
+  <div class="panel">
+    <h2>卡点看板</h2>
+    <p class="sub">所有还卡着的事,不管哪一天记的。卡点不清掉,它会一直在你脑子里占地方,哪怕你没在想它。</p>
+    <div class="metrics" id="blkMetrics"></div>
+    <div class="filters">
+      <select id="blkProj"><option value="">全部项目</option></select>
+      <select id="blkAge">
+        <option value="0">全部</option><option value="1">今天新记的</option>
+        <option value="3">卡了 3 天以上</option><option value="7">卡了 7 天以上</option>
+      </select>
+    </div>
+    <div id="blkBox"></div>
+  </div>
+
+  <div class="panel">
+    <h2>已完成</h2>
+    <p class="sub">解决掉的卡点。翻一翻,你会发现自己卡的问题其实反复就那几类。</p>
+    <div id="blkDone"></div>
+  </div>
+</section>
+
+<!-- ================= 时间线 ================= -->
+<section id="tab-timeline" class="hide">
+  <div class="panel">
+    <h2>全部记录</h2>
+    <p class="sub">按日期倒序。搜关键词、按项目或状态筛。点日期标题可以跳到那天编辑。</p>
+    <div class="filters">
+      <input type="text" id="tlSearch" placeholder="搜索工作内容、卡点、备注" autocomplete="off">
+      <select id="tlProj"><option value="">全部项目</option></select>
+      <select id="tlStatus">
+        <option value="">全部状态</option><option value="todo">待办</option>
+        <option value="doing">进行中</option><option value="done">已完成</option>
+        <option value="blocked">卡住</option>
+      </select>
+      <select id="tlRange">
+        <option value="0">全部时间</option><option value="7">近 7 天</option>
+        <option value="30">近 30 天</option><option value="90">近 90 天</option>
+      </select>
+    </div>
+    <div id="tlCount" class="hint" style="margin:0 0 10px"></div>
+    <div id="tlBox"></div>
+  </div>
+</section>
+
+<!-- ================= 项目 ================= -->
+<section id="tab-projects" class="hide">
+  <div class="panel">
+    <h2>按项目看</h2>
+    <p class="sub">每个项目累积了多少活、完成了多少、还卡着多少。点卡片跳到时间线看该项目全部记录。</p>
+    <div id="pjBox"></div>
+  </div>
+</section>
+
+<!-- ================= 统计与备份 ================= -->
+<section id="tab-backup" class="hide">
+  <div class="panel">
+    <h2>统计</h2>
+    <p class="sub">只是给你一个「有没有在坚持记」的参考,不是绩效。</p>
+    <div class="metrics" id="stats"></div>
+    <div id="statsExtra"></div>
+  </div>
+
+  <div class="panel">
+    <h2>备份</h2>
+    <p class="sub">数据存在浏览器本地存储里。清缓存、换浏览器、换电脑都会丢。重要内容请定期导出。</p>
+    <div class="warnbox">导出的是完整数据,包含全部日期的记录。导入会<b>覆盖</b>当前数据,操作前建议先导出一份。</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn pri" id="btnExpJson">导出备份 (.json)</button>
+      <button class="btn" id="btnExpMd">导出全部 Markdown (.md)</button>
+      <button class="btn" id="btnImp">导入备份</button>
+      <input type="file" id="impFile" accept=".json,application/json" style="display:none">
+      <button class="btn danger" id="btnClear">清空全部数据</button>
+    </div>
+    <div class="hint">「导出全部 Markdown」适合交给别人看;「导出备份」适合自己存档,能再导回来。</div>
+  </div>
+</section>
+
+</div>
+
+<script>
+/* ================= 存储 ================= */
+const K='worklog_v1';
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+};
+let DB=store.get(K,null)||{days:{},dismissed:false};
+let cur=todayStr();
+
+function save(){ if(!store.set(K,DB)) alert('保存失败:浏览器存储可能已满或被禁用。建议先导出备份。'); }
+function blank(){return {items:[],blockers:[],next:[],note:'',focus:[],mood:null,moodNote:''}}
+function day(d){
+  if(!DB.days[d])DB.days[d]=blank();
+  const x=DB.days[d];
+  if(!Array.isArray(x.focus))x.focus=[];
+  if(x.mood===undefined)x.mood=null;
+  if(typeof x.moodNote!=='string')x.moodNote='';
+  return x;
+}
+function hasContent(d){
+  const x=DB.days[d]; if(!x)return false;
+  return (x.items&&x.items.length)||(x.blockers&&x.blockers.length)||(x.next&&x.next.length)
+    ||(x.focus&&x.focus.length)||(x.mood!=null)||(x.note&&x.note.trim());
+}
+function todayStr(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function addDays(s,n){
+  const [y,m,d]=s.split('-').map(Number);
+  const dt=new Date(y,m-1,d+n);
+  return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+}
+const WD=['周日','周一','周二','周三','周四','周五','周六'];
+function weekday(s){const [y,m,d]=s.split('-').map(Number);return WD[new Date(y,m-1,d).getDay()]}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+const ST_CN={todo:'待办',doing:'进行中',done:'已完成',blocked:'卡住'};
+const NEXT_ST={todo:'doing',doing:'done',done:'blocked',blocked:'todo'};
+
+/* ================= 渲染:今日 ================= */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function renderAll(){
+  renderOnboard(); renderDate(); renderStrip(); renderCarry();
+  renderFocus(); renderMood();
+  renderItems(); renderBlockers(); renderNexts(); renderNote(); renderProjList();
+}
+function renderOnboard(){
+  const box=$('#onboard');
+  if(DB.dismissed||Object.keys(DB.days).length){box.innerHTML='';return}
+  box.innerHTML=`<div class="tip"><div class="body">
+    <b>第一次用,四个区域就够了:</b>
+    <ul>
+      <li><b>今日工作</b> — 今天实际做了什么,做完就把状态点成「已完成」</li>
+      <li><b>卡点</b> — 卡在哪,写清楚,明天不用重新想</li>
+      <li><b>明日计划</b> — 明天要干什么,明天打开时会提示你结转</li>
+      <li><b>备注</b> — 流水账之外的东西,自动保存</li>
+    </ul>
+    <div style="margin-top:6px">每条都能填项目名,之后可以在「项目」页按项目回看。</div>
+  </div><button class="btn sm" id="btnDismiss">知道了</button></div>`;
+  $('#btnDismiss').addEventListener('click',()=>{DB.dismissed=true;save();renderOnboard()});
+}
+function renderDate(){
+  const isToday=cur===todayStr();
+  $('#curDate').innerHTML=`${esc(cur)}<small>${weekday(cur)}</small>`+(isToday?'<span class="badge" style="margin-left:8px">今天</span>':'');
+  $('#datePick').value=cur;
+  $('#btnNext').disabled=isToday;
+}
+function renderStrip(){
+  const t=todayStr();
+  const end=cur>t?cur:t;
+  let h='';
+  for(let i=13;i>=0;i--){
+    const d=addDays(end,-i);
+    const has=hasContent(d);
+    h+=`<div class="d${has?' has':''}${d===cur?' cur':''}" data-d="${d}" title="${d} ${weekday(d)}">
+      ${weekday(d).replace('周','')}<b>${+d.slice(8)}</b><span class="dot"></span></div>`;
+  }
+  $('#strip').innerHTML=h;
+}
+function renderCarry(){
+  const box=$('#carryBox');
+  const y=DB.days[addDays(cur,-1)];
+  const pend=(y&&y.next||[]).filter(x=>!x.carried);
+  if(!pend.length){box.innerHTML='';return}
+  box.innerHTML=`<div class="carry"><span>昨天写下的明日计划还有 <b>${pend.length}</b> 项没结转。</span>
+    <button class="btn pri sm" id="btnCarry">结转成今日工作</button></div>`;
+  $('#btnCarry').addEventListener('click',()=>{
+    const d=day(cur);
+    pend.forEach(x=>{
+      d.items.push({id:uid(),text:x.text,proj:x.proj||'',status:'todo'});
+      x.carried=true;
+    });
+    save(); renderAll();
+  });
+}
+function itemHtml(x,kind){
+  const acts=kind==='items'
+    ? `<button data-act="push" data-id="${x.id}" title="推到明天">→明天</button>`
+    : kind==='nexts'
+      ? `<button data-act="carry" data-id="${x.id}" title="结转成今日工作">→今天</button>`
+      : `<button data-act="resolve" data-id="${x.id}" title="标记已解决">✓</button>`;
+  const st=kind==='items'
+    ? `<button class="st ${x.status}" data-act="cycle" data-id="${x.id}" title="点击切换状态">${ST_CN[x.status]}</button>`
+    : kind==='blockers'
+      ? `<button class="st ${x.resolved?'done':'blocked'}" data-act="resolve" data-id="${x.id}">${x.resolved?'已解决':'卡住'}</button>`
+      : `<button class="st todo" data-act="carry" data-id="${x.id}" title="结转成今日工作">待办</button>`;
+  const cls=kind==='items'&&x.status==='done'?' done':'';
+  return `<div class="item${cls}" data-id="${x.id}">
+    ${st}<span class="tx" data-act="edit" title="点击编辑">${esc(x.text)}</span>
+    ${x.proj?`<span class="pj">${esc(x.proj)}</span>`:''}
+    <span class="acts">${acts}<button data-act="edit" data-id="${x.id}" title="编辑">改</button>
+    <button class="del" data-act="del" data-id="${x.id}" title="删除">删</button></span>
+  </div>`;
+}
+function renderFocus(){
+  const d=day(cur);
+  const list=d.focus;
+  const box=$('#focusList'), empty=$('#focusEmpty');
+  if(!list.length){box.innerHTML='';empty.classList.remove('hide');return}
+  empty.classList.add('hide');
+  box.innerHTML=list.map((x,i)=>`
+    <div class="focusitem${x.done?' done':''}" data-id="${x.id}">
+      <span class="n">${i+1}</span>
+      <span class="tx" data-fact="edit" title="点击编辑">${esc(x.text)}</span>
+      <span class="acts">
+        <button data-fact="done" data-id="${x.id}" title="标记完成">${x.done?'撤销':'完成'}</button>
+        <button data-fact="edit" data-id="${x.id}">改</button>
+        <button class="del" data-fact="del" data-id="${x.id}">删</button>
+      </span>
+    </div>`).join('')
+    +(list.length<3?`<div class="focushint">还能再定 ${3-list.length} 件。超过 3 件就别加了,那不叫焦点。</div>`:'');
+}
+const MOODS=[['1','很差'],['2','偏累'],['3','一般'],['4','不错'],['5','很好']];
+function renderMood(){
+  const d=day(cur);
+  $('#moods').innerHTML=MOODS.map(([v,label])=>
+    `<div class="mood${String(d.mood)===v?' on':''}" data-mood="${v}"><b>${v}</b>${label}</div>`).join('');
+  const el=$('#moodNote');
+  if(el.value!==(d.moodNote||'')) el.value=d.moodNote||'';
+}
+$('#moods').addEventListener('click',e=>{
+  const m=e.target.closest('[data-mood]'); if(!m)return;
+  const d=day(cur), v=m.dataset.mood;
+  d.mood=String(d.mood)===v?null:v;
+  save(); renderMood(); renderStrip();
+});
+let moodTimer=null;
+$('#moodNote').addEventListener('input',e=>{
+  clearTimeout(moodTimer);
+  moodTimer=setTimeout(()=>{day(cur).moodNote=e.target.value;save()},400);
+});
+$('#btnFocus').addEventListener('click',addFocus);
+$('#focusText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addFocus()}});
+function addFocus(){
+  const el=$('#focusText');
+  const t=el.value.trim();
+  if(!t){el.focus();return}
+  const d=day(cur);
+  if(d.focus.length>=3){alert('焦点最多 3 件。定太多就等于没定。');el.value='';return}
+  d.focus.push({id:uid(),text:t,done:false});
+  el.value='';
+  save(); renderAll(); el.focus();
+}
+$('#focusList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-fact]'); if(!b)return;
+  const act=b.dataset.fact, id=b.dataset.id;
+  const d=day(cur);
+  const x=d.focus.find(y=>y.id===id);
+  if(!x)return;
+  if(act==='done'){x.done=!x.done;save();renderFocus()}
+  else if(act==='del'){d.focus=d.focus.filter(y=>y.id!==id);save();renderAll()}
+  else if(act==='edit'){
+    const row=b.closest('.focusitem');
+    if($('input.edit',row))return;
+    const tx=$('.tx',row);
+    const inp=document.createElement('input');
+    inp.type='text';inp.className='edit';inp.value=x.text;
+    tx.replaceWith(inp);inp.focus();inp.select();
+    let fin=false;
+    const done=(ok)=>{
+      if(fin)return;fin=true;
+      const v=inp.value.trim();
+      if(ok&&v)x.text=v;
+      save();renderFocus();
+    };
+    inp.addEventListener('keydown',ev=>{
+      if(ev.key==='Enter'){ev.preventDefault();done(true)}
+      if(ev.key==='Escape'){ev.preventDefault();done(false)}
+    });
+    inp.addEventListener('blur',()=>done(true));
+  }
+});
+
+function renderItems(){
+  const d=day(cur);
+  const order={blocked:0,doing:1,todo:2,done:3};
+  const list=d.items.slice().sort((a,b)=>(order[a.status]??9)-(order[b.status]??9));
+  $('#items').innerHTML=list.length?list.map(x=>itemHtml(x,'items')).join('')
+    :'<div class="empty">今天还没有记录。上面填一条,回车添加。</div>';
+}
+function renderBlockers(){
+  const list=day(cur).blockers;
+  $('#blockers').innerHTML=list.length?list.map(x=>itemHtml(x,'blockers')).join('')
+    :'<div class="empty">没有卡点。顺利是好事。</div>';
+}
+function renderNexts(){
+  const list=day(cur).next.filter(x=>!x.carried);
+  $('#nexts').innerHTML=list.length?list.map(x=>itemHtml(x,'nexts')).join('')
+    :'<div class="empty">还没写明日计划。写下来,明天打开会提示你结转。</div>';
+}
+function renderNote(){
+  const el=$('#note');
+  if(el.value!==(day(cur).note||'')) el.value=day(cur).note||'';
+}
+function renderProjList(){
+  const set=new Set();
+  Object.values(DB.days).forEach(d=>{
+    (d.items||[]).forEach(x=>x.proj&&set.add(x.proj));
+    (d.blockers||[]).forEach(x=>x.proj&&set.add(x.proj));
+    (d.next||[]).forEach(x=>x.proj&&set.add(x.proj));
+  });
+  const arr=[...set].sort((a,b)=>a.localeCompare(b,'zh'));
+  $('#projList').innerHTML=arr.map(p=>`<option value="${esc(p)}">`).join('');
+  const sel=$('#tlProj');
+  const keep=sel.value;
+  const opts='<option value="">全部项目</option>'+arr.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
+  sel.innerHTML=opts;
+  sel.value=arr.includes(keep)?keep:'';
+  const bs=$('#blkProj');
+  if(bs){const bk=bs.value;bs.innerHTML=opts;bs.value=arr.includes(bk)?bk:''}
+}
+
+/* ================= 交互:今日 ================= */
+function addItem(kind,textEl,projEl,status){
+  const text=textEl.value.trim();
+  if(!text){textEl.focus();return}
+  const proj=projEl.value.trim();
+  const d=day(cur);
+  if(kind==='items') d.items.push({id:uid(),text,proj,status:status||'todo'});
+  else if(kind==='blockers') d.blockers.push({id:uid(),text,proj,resolved:false});
+  else d.next.push({id:uid(),text,proj,carried:false});
+  textEl.value=''; projEl.value='';
+  save(); renderAll(); textEl.focus();
+}
+$('#btnAdd').addEventListener('click',()=>addItem('items',$('#addText'),$('#addProj'),$('#addStatus').value));
+$('#btnBlk').addEventListener('click',()=>addItem('blockers',$('#blkText'),$('#blkProj')));
+$('#btnNxt').addEventListener('click',()=>addItem('nexts',$('#nxtText'),$('#nxtProj')));
+[['#addText','items','#addProj'],['#blkText','blockers','#blkProj'],['#nxtText','nexts','#nxtProj']].forEach(([t,k,p])=>{
+  [$(t),$(p)].forEach(el=>el.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();addItem(k,$(t),$(p),$('#addStatus').value)}
+  }));
+});
+
+// 条目操作(事件委托)
+$('#tab-today').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b)return;
+  const act=b.dataset.act, id=b.dataset.id;
+  const d=day(cur);
+  const find=arr=>arr.find(x=>x.id===id);
+  if(act==='cycle'){const x=find(d.items); if(x){x.status=NEXT_ST[x.status]||'todo';save();renderAll()}}
+  else if(act==='del'){
+    if(!confirm('删除这条?'))return;
+    d.items=d.items.filter(x=>x.id!==id);
+    d.blockers=d.blockers.filter(x=>x.id!==id);
+    d.next=d.next.filter(x=>x.id!==id);
+    save();renderAll();
+  }
+  else if(act==='resolve'){const x=find(d.blockers); if(x){x.resolved=!x.resolved;save();renderAll()}}
+  else if(act==='carry'){
+    const x=find(d.next);
+    if(x){x.carried=true;d.items.push({id:uid(),text:x.text,proj:x.proj||'',status:'todo'});save();renderAll()}
+  }
+  else if(act==='push'){
+    const x=find(d.items);
+    if(!x)return;
+    const tm=day(addDays(cur,1));
+    tm.next.push({id:uid(),text:x.text,proj:x.proj||'',carried:false});
+    d.items=d.items.filter(y=>y.id!==id);
+    save();renderAll();
+  }
+  else if(act==='edit'){startEdit(b.closest('.item'),id)}
+});
+function startEdit(row,id){
+  if($('input.edit',row))return;
+  const d=day(cur);
+  const x=d.items.find(y=>y.id===id)||d.blockers.find(y=>y.id===id)||d.next.find(y=>y.id===id);
+  if(!x)return;
+  const tx=$('.tx',row);
+  const inp=document.createElement('input');
+  inp.type='text'; inp.className='edit'; inp.value=x.text;
+  tx.replaceWith(inp); inp.focus(); inp.select();
+  let done=false;
+  const fin=(ok)=>{
+    if(done)return; done=true;
+    const v=inp.value.trim();
+    if(ok&&v) x.text=v; else if(ok&&!v){alert('内容不能为空。');return}
+    save();renderAll();
+  };
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();fin(true)}
+    if(e.key==='Escape'){e.preventDefault();fin(false)}
+  });
+  inp.addEventListener('blur',()=>fin(true));
+}
+
+// 备注自动保存
+let noteTimer=null;
+$('#note').addEventListener('input',e=>{
+  clearTimeout(noteTimer);
+  noteTimer=setTimeout(()=>{day(cur).note=e.target.value;save();renderStrip()},400);
+});
+
+// 日期导航
+function go(d){cur=d;renderAll()}
+$('#btnPrev').addEventListener('click',()=>go(addDays(cur,-1)));
+$('#btnNext').addEventListener('click',()=>{if(cur<todayStr())go(addDays(cur,1))});
+$('#btnToday').addEventListener('click',()=>go(todayStr()));
+$('#datePick').addEventListener('change',e=>{if(e.target.value)go(e.target.value)});
+$('#strip').addEventListener('click',e=>{const el=e.target.closest('[data-d]');if(el)go(el.dataset.d)});
+
+/* ================= 导出 ================= */
+function mdDay(d){
+  const x=DB.days[d];
+  if(!x||!hasContent(d))return '';
+  const L=[`# ${d} ${weekday(d)}`,''];
+  if(x.mood!=null)L.push(`状态:${x.mood}/5${x.moodNote?' — '+x.moodNote:''}`,'');
+  if(x.focus&&x.focus.length){
+    L.push('## 今日焦点');
+    x.focus.forEach((f,i)=>L.push(`${i+1}. ${f.done?'~~':''}${f.text}${f.done?'~~':''}`));
+    L.push('');
+  }
+  if(x.items&&x.items.length){
+    L.push('## 今日工作');
+    x.items.forEach(i=>{
+      const box=i.status==='done'?'x':' ';
+      const extra=i.status==='done'||i.status==='todo'?'':`〔${ST_CN[i.status]}〕`;
+      L.push(`- [${box}] ${i.text}${i.proj?`（${i.proj}）`:''}${extra}`);
+    });
+    L.push('');
+  }
+  if(x.blockers&&x.blockers.length){
+    L.push('## 卡点');
+    x.blockers.forEach(b=>L.push(`- ${b.resolved?'~~':''}${b.text}${b.resolved?'~~':''}${b.proj?`（${b.proj}）`:''}`));
+    L.push('');
+  }
+  const nx=(x.next||[]).filter(n=>!n.carried);
+  if(nx.length){
+    L.push('## 明日计划');
+    nx.forEach(n=>L.push(`- ${n.text}${n.proj?`（${n.proj}）`:''}`));
+    L.push('');
+  }
+  if(x.note&&x.note.trim()){L.push('## 备注');L.push(x.note.trim());L.push('')}
+  return L.join('\n');
+}
+$('#btnGen').addEventListener('click',()=>{
+  const md=mdDay(cur);
+  $('#mdOut').textContent=md||'这天还没有任何记录。';
+});
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){
+    const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
+    let ok=false;try{ok=document.execCommand('copy')}catch(e2){}
+    ta.remove();return ok;
+  }
+}
+$('#btnCopy').addEventListener('click',async()=>{
+  const t=$('#mdOut').textContent;
+  if(t.startsWith('先记点东西')||t.startsWith('这天还没有')){alert('先生成内容。');return}
+  alert(await copyText(t)?'已复制到剪贴板。':'复制失败,请手动选中复制。');
+});
+function download(name,text,mime){
+  const blob=new Blob([text],{type:mime||'text/plain;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},100);
+}
+$('#btnDl').addEventListener('click',()=>{
+  const md=mdDay(cur);
+  if(!md){alert('这天还没有记录。');return}
+  download(`工作流水-${cur}.md`,md,'text/markdown;charset=utf-8');
+});
+
+/* ================= 卡点看板 ================= */
+function daysBetween(a,b){
+  const [y1,m1,d1]=a.split('-').map(Number), [y2,m2,d2]=b.split('-').map(Number);
+  const t1=new Date(y1,m1-1,d1).getTime(), t2=new Date(y2,m2-1,d2).getTime();
+  return Math.round((t2-t1)/86400000);
+}
+function renderBlkBoard(){
+  const pf=$('#blkProj').value, af=+$('#blkAge').value;
+  const t=todayStr();
+  const open=[], done=[];
+  Object.keys(DB.days).sort().reverse().forEach(d=>{
+    const x=DB.days[d];
+    const age=daysBetween(d,t);
+    (x.blockers||[]).forEach(b=>{
+      const rec={...b,date:d,age,kind:'blk'};
+      (b.resolved?done:open).push(rec);
+    });
+    (x.items||[]).filter(i=>i.status==='blocked').forEach(i=>{
+      open.push({id:i.id,text:i.text,proj:i.proj,date:d,age,kind:'item',resolved:false});
+    });
+  });
+  const filt=a=>a.filter(r=>{
+    if(pf&&r.proj!==pf)return false;
+    if(af===1)return r.age<=0;
+    if(af>1)return r.age>=af;
+    return true;
+  }).sort((a,b)=>b.age-a.age);
+  const fo=filt(open), fd=filt(done);
+  const oldest=open.length?Math.max(...open.map(r=>r.age)):0;
+  $('#blkMetrics').innerHTML=`
+    <div class="metric"><div class="k">还卡着</div><div class="v">${open.length}<small> 个</small></div></div>
+    <div class="metric"><div class="k">卡得最久</div><div class="v">${oldest}<small> 天</small></div></div>
+    <div class="metric"><div class="k">已解决</div><div class="v">${done.length}<small> 个</small></div></div>
+    <div class="metric"><div class="k">解决率</div><div class="v">${open.length+done.length?Math.round(done.length/(open.length+done.length)*100):0}<small> %</small></div></div>`;
+  const row=(r)=>{
+    const cls=r.age>=7?'old':(r.age>=3?'mid':'fresh');
+    const ageTxt=r.age<=0?'今天':(r.age===1?'昨天':`卡了 ${r.age} 天`);
+    return `<div class="blk${r.resolved?' resolved':''}">
+      <span class="age ${cls}">${ageTxt}</span>
+      <div class="body">
+        <div class="tx">${esc(r.text)}</div>
+        <div class="meta"><span>${r.date} ${weekday(r.date)}</span>
+          <span>${r.kind==='item'?'工作项':'卡点'}</span>
+          ${r.proj?`<span class="pj">${esc(r.proj)}</span>`:''}</div>
+      </div>
+      <div class="acts">
+        ${r.resolved?'':`<button class="btn sm" data-bres="${r.date}|${r.id}|${r.kind}">解决</button>`}
+        <button class="btn sm" data-bjump="${r.date}">去看</button>
+      </div></div>`;
+  };
+  $('#blkBox').innerHTML=fo.length?fo.map(row).join('')
+    :'<div class="blkempty">没有卡着的事。要么真没卡点,要么你只是没记。</div>';
+  $('#blkDone').innerHTML=fd.length?fd.slice(0,30).map(row).join('')
+    :'<div class="blkempty">还没有解决过的卡点。</div>';
+}
+['#blkProj','#blkAge'].forEach(s=>$(s).addEventListener('change',renderBlkBoard));
+$('#tab-blockers').addEventListener('click',e=>{
+  const j=e.target.closest('[data-bjump]');
+  if(j){go(j.dataset.bjump);switchTab('today');return}
+  const r=e.target.closest('[data-bres]');
+  if(r){
+    const [d,id,kind]=r.dataset.bres.split('|');
+    const x=DB.days[d]; if(!x)return;
+    if(kind==='blk'){const b=(x.blockers||[]).find(y=>y.id===id);if(b)b.resolved=true}
+    else{const i=(x.items||[]).find(y=>y.id===id);if(i)i.status='todo'}
+    save(); renderBlkBoard(); renderStats();
+  }
+});
+
+/* ================= 时间线 ================= */
+function hl(text,q){
+  const s=esc(text);
+  if(!q)return s;
+  const eq=esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  return s.replace(new RegExp(eq,'gi'),m=>`<mark>${m}</mark>`);
+}
+function renderTimeline(){
+  const q=$('#tlSearch').value.trim();
+  const pf=$('#tlProj').value, sf=$('#tlStatus').value, rf=+$('#tlRange').value;
+  const minD=rf?addDays(todayStr(),-(rf-1)):'';
+  const dates=Object.keys(DB.days).filter(hasContent).filter(d=>!minD||d>=minD).sort().reverse();
+  let shown=0,itemCount=0;
+  const blocks=[];
+  dates.forEach(d=>{
+    const x=DB.days[d];
+    const mI=(x.items||[]).filter(i=>{
+      if(pf&&i.proj!==pf)return false;
+      if(sf&&i.status!==sf)return false;
+      if(q&&!(i.text.toLowerCase().includes(q.toLowerCase())||(i.proj||'').toLowerCase().includes(q.toLowerCase())))return false;
+      return true;
+    });
+    const mB=(x.blockers||[]).filter(b=>{
+      if(pf&&b.proj!==pf)return false;
+      if(sf&&sf!=='blocked')return false;
+      if(q&&!(b.text.toLowerCase().includes(q.toLowerCase())||(b.proj||'').toLowerCase().includes(q.toLowerCase())))return false;
+      return true;
+    });
+    const mN=(x.next||[]).filter(n=>!n.carried).filter(n=>{
+      if(pf&&n.proj!==pf)return false;
+      if(sf)return false;
+      if(q&&!(n.text.toLowerCase().includes(q.toLowerCase())||(n.proj||'').toLowerCase().includes(q.toLowerCase())))return false;
+      return true;
+    });
+    const noteHit=q&&x.note&&x.note.toLowerCase().includes(q.toLowerCase());
+    if(!mI.length&&!mB.length&&!mN.length&&!noteHit)return;
+    shown++; itemCount+=mI.length+mB.length+mN.length;
+    let body='';
+    if(mI.length){
+      body+='<div class="tl-sec">今日工作</div>'+mI.map(i=>
+        `<div class="tl-li${i.status==='done'?' done':''}"><button class="st ${i.status}" data-tlcycle="${d}|${i.id}" title="点击切换状态">${ST_CN[i.status]}</button>
+        <span class="tx">${hl(i.text,q)}</span>${i.proj?`<span class="pj">${hl(i.proj,q)}</span>`:''}</div>`).join('');
+    }
+    if(mB.length){
+      body+='<div class="tl-sec">卡点</div>'+mB.map(b=>
+        `<div class="tl-li${b.resolved?' done':''}"><button class="st ${b.resolved?'done':'blocked'}" data-tlres="${d}|${b.id}" title="点击切换">${b.resolved?'已解决':'卡住'}</button>
+        <span class="tx">${hl(b.text,q)}</span>${b.proj?`<span class="pj">${hl(b.proj,q)}</span>`:''}</div>`).join('');
+    }
+    if(mN.length){
+      body+='<div class="tl-sec">明日计划</div>'+mN.map(n=>
+        `<div class="tl-li"><span class="st todo">计划</span><span class="tx">${hl(n.text,q)}</span>${n.proj?`<span class="pj">${hl(n.proj,q)}</span>`:''}</div>`).join('');
+    }
+    if(noteHit||(!q&&x.note&&x.note.trim()&&!pf&&!sf)){
+      body+=`<div class="tl-sec">备注</div><div class="tl-note">${hl(x.note.trim(),q)}</div>`;
+    }
+    blocks.push(`<div class="tl-day"><div class="hd" data-jump="${d}">
+      <span class="dt">${esc(d)}</span><span class="wd">${weekday(d)}</span>
+      <span class="cnt">${mI.length+mB.length+mN.length} 条</span></div>
+      <div class="bd">${body}</div></div>`);
+  });
+  $('#tlCount').textContent=shown?`显示 ${shown} 天,共 ${itemCount} 条记录。`:'';
+  $('#tlBox').innerHTML=blocks.length?blocks.join(''):'<div class="empty">没有符合条件的记录。</div>';
+}
+['#tlSearch','#tlProj','#tlStatus','#tlRange'].forEach(s=>{
+  $(s).addEventListener('input',renderTimeline);
+  $(s).addEventListener('change',renderTimeline);
+});
+$('#tlBox').addEventListener('click',e=>{
+  const j=e.target.closest('[data-jump]');
+  if(j){go(j.dataset.jump);switchTab('today');return}
+  const c=e.target.closest('[data-tlcycle]');
+  if(c){
+    const [d,id]=c.dataset.tlcycle.split('|');
+    const x=(DB.days[d].items||[]).find(i=>i.id===id);
+    if(x){x.status=NEXT_ST[x.status]||'todo';save();renderTimeline()}
+    return;
+  }
+  const r=e.target.closest('[data-tlres]');
+  if(r){
+    const [d,id]=r.dataset.tlres.split('|');
+    const x=(DB.days[d].blockers||[]).find(i=>i.id===id);
+    if(x){x.resolved=!x.resolved;save();renderTimeline()}
+  }
+});
+
+/* ================= 项目 ================= */
+function renderProjects(){
+  const map={};
+  const touch=(p)=>{ if(!p)return; if(!map[p])map[p]={done:0,doing:0,todo:0,blocked:0,blk:0,next:0,days:new Set(),last:''}; return map[p]; };
+  Object.keys(DB.days).filter(hasContent).forEach(d=>{
+    const x=DB.days[d];
+    (x.items||[]).forEach(i=>{const m=touch(i.proj);if(m){m[i.status]++;m.days.add(d);if(d>m.last)m.last=d}});
+    (x.blockers||[]).forEach(b=>{const m=touch(b.proj);if(m){m.blk++;m.days.add(d);if(d>m.last)m.last=d}});
+    (x.next||[]).filter(n=>!n.carried).forEach(n=>{const m=touch(n.proj);if(m){m.next++;m.days.add(d);if(d>m.last)m.last=d}});
+  });
+  const keys=Object.keys(map).sort((a,b)=>map[b].days.size-map[a].days.size||a.localeCompare(b,'zh'));
+  if(!keys.length){$('#pjBox').innerHTML='<div class="empty">还没有项目。给记录填上项目名,这里就会出现汇总。</div>';return}
+  $('#pjBox').innerHTML='<div class="pjgrid">'+keys.map(k=>{
+    const m=map[k];
+    const tot=m.done+m.doing+m.todo+m.blocked;
+    const pc=v=>tot?Math.round(v/tot*100):0;
+    return `<div class="pjcard" data-pj="${esc(k)}">
+      <div class="nm">${esc(k)}</div>
+      <div class="nums"><span>记录 <b>${m.days.size}</b> 天</span><span>完成 <b>${m.done}</b></span>
+      ${m.blocked?`<span style="color:var(--bad)">卡住 <b>${m.blocked}</b></span>`:''}
+      ${m.blk?`<span>卡点 <b>${m.blk}</b></span>`:''}</div>
+      <div class="bar"><i class="d" style="width:${pc(m.done)}%"></i><i class="g" style="width:${pc(m.doing)}%"></i>
+      <i class="b" style="width:${pc(m.blocked)}%"></i><i class="t" style="width:${pc(m.todo)}%"></i></div>
+      <div class="hint" style="margin-top:7px">最近 ${m.last}</div>
+    </div>`;
+  }).join('')+'</div>';
+}
+$('#pjBox').addEventListener('click',e=>{
+  const c=e.target.closest('[data-pj]'); if(!c)return;
+  $('#tlProj').value=c.dataset.pj;
+  $('#tlSearch').value='';$('#tlStatus').value='';$('#tlRange').value='0';
+  renderTimeline(); switchTab('timeline');
+});
+
+/* ================= 统计与备份 ================= */
+function renderStats(){
+  const dates=Object.keys(DB.days).filter(hasContent).sort();
+  const t=todayStr();
+  let streak=0, d=t;
+  if(!hasContent(d)) d=addDays(d,-1);
+  while(hasContent(d)){streak++;d=addDays(d,-1)}
+  const month=t.slice(0,7);
+  const monthDays=dates.filter(x=>x.startsWith(month)).length;
+  let done=0,todo=0,doing=0,blocked=0,blk=0,blkOpen=0,foc=0,focDone=0;
+  const moodDays=[];
+  dates.forEach(x=>{
+    const o=DB.days[x];
+    (o.items||[]).forEach(i=>{if(i.status==='done')done++;else if(i.status==='doing')doing++;else if(i.status==='blocked')blocked++;else todo++});
+    (o.blockers||[]).forEach(b=>{blk++;if(!b.resolved)blkOpen++});
+    (o.focus||[]).forEach(f=>{foc++;if(f.done)focDone++});
+    if(o.mood!=null)moodDays.push({d:x,m:+o.mood});
+  });
+  const total=done+todo+doing+blocked;
+  const rate=total?Math.round(done/total*100):0;
+  const focRate=foc?Math.round(focDone/foc*100):0;
+  const recent=moodDays.slice(-14);
+  const moodAvg=recent.length?(recent.reduce((a,b)=>a+b.m,0)/recent.length).toFixed(1):null;
+  $('#stats').innerHTML=`
+    <div class="metric"><div class="k">连续记录</div><div class="v">${streak}<small> 天</small></div></div>
+    <div class="metric"><div class="k">累计天数</div><div class="v">${dates.length}<small> 天</small></div></div>
+    <div class="metric"><div class="k">本月天数</div><div class="v">${monthDays}<small> 天</small></div></div>
+    <div class="metric"><div class="k">工作条目</div><div class="v">${total}<small> 条</small></div></div>
+    <div class="metric"><div class="k">完成率</div><div class="v">${rate}<small> %</small></div></div>
+    <div class="metric"><div class="k">焦点完成率</div><div class="v">${focRate}<small> %</small></div></div>
+    <div class="metric"><div class="k">近 14 天状态</div><div class="v">${moodAvg||'–'}<small>${moodAvg?' / 5':''}</small></div></div>
+    <div class="metric"><div class="k">未解决卡点</div><div class="v">${blkOpen}<small> 个</small></div></div>`;
+  let extra='';
+  if(dates.length){
+    extra+=`<div class="hint" style="margin-bottom:10px">最早记录 ${dates[0]} · 最近记录 ${dates[dates.length-1]}</div>`;
+  }
+  const pend=dates.filter(x=>{
+    const o=DB.days[x];
+    return (o.items||[]).some(i=>i.status==='blocked');
+  });
+  if(pend.length){
+    extra+=`<div class="warnbox">有 <b>${blocked}</b> 项工作标记为「卡住」,分布在 ${pend.length} 天。最近一次在 ${pend[pend.length-1]}。</div>`;
+  }
+  if(blkOpen){
+    extra+=`<div class="warnbox">有 <b>${blkOpen}</b> 个卡点还没标记解决。翻回那天看看还卡不卡,或者去「卡点看板」集中处理。</div>`;
+  }
+  if(foc&&focRate<50){
+    extra+=`<div class="warnbox">焦点完成率只有 <b>${focRate}%</b>。定的焦点一半以上没做完——要么定多了,要么定的不是真重点。试试每天只定 1 件。</div>`;
+  }
+  if(moodDays.length>=6){
+    const good=moodDays.filter(x=>x.m>=4), bad=moodDays.filter(x=>x.m<=2);
+    const avgDone=arr=>arr.length?arr.reduce((a,b)=>a+(DB.days[b.d].items||[]).filter(i=>i.status==='done').length,0)/arr.length:0;
+    if(good.length>=2&&bad.length>=2){
+      const g=avgDone(good), b=avgDone(bad);
+      if(Math.abs(g-b)>=1){
+        extra+=`<div class="warnbox">状态好的时候日均完成 <b>${g.toFixed(1)}</b> 项,状态差的时候 <b>${b.toFixed(1)}</b> 项。差 ${Math.abs(g-b).toFixed(1)} 项。${g>b?'状态差的那些天,不是你懒,是产出真的掉。':'有意思,状态差的时候你反而干得更多——注意是不是在硬撑。'}</div>`;
+      }
+    }
+  }
+  $('#statsExtra').innerHTML=extra;
+}
+$('#btnExpJson').addEventListener('click',()=>{
+  download(`worklog-backup-${todayStr()}.json`,JSON.stringify(DB,null,2),'application/json');
+});
+$('#btnExpMd').addEventListener('click',()=>{
+  const dates=Object.keys(DB.days).filter(hasContent).sort().reverse();
+  if(!dates.length){alert('还没有任何记录。');return}
+  const md=dates.map(mdDay).filter(Boolean).join('\n\n---\n\n');
+  download(`工作流水-全部-${todayStr()}.md`,md,'text/markdown;charset=utf-8');
+});
+$('#btnImp').addEventListener('click',()=>$('#impFile').click());
+$('#impFile').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const o=JSON.parse(ev.target.result);
+      if(!o||typeof o!=='object'||!o.days||typeof o.days!=='object')throw new Error('格式不对');
+      const n=Object.keys(o.days).length;
+      if(!confirm(`备份里有 ${n} 天的记录。导入会覆盖当前全部数据,确定吗?`))return;
+      DB={days:o.days,dismissed:!!o.dismissed};
+      save(); cur=todayStr(); renderAll(); renderStats();
+      alert('导入成功。');
+    }catch(err){alert('导入失败:文件不是有效的备份 JSON。')}
+  };
+  r.readAsText(f);
+  e.target.value='';
+});
+$('#btnClear').addEventListener('click',()=>{
+  if(!confirm('这会删除全部记录,无法恢复。建议先导出备份。确定清空?'))return;
+  if(!confirm('再确认一次:真的要清空所有数据?'))return;
+  DB={days:{},dismissed:false}; save(); cur=todayStr(); renderAll(); renderStats();
+  alert('已清空。');
+});
+
+/* ================= Tab ================= */
+function switchTab(t){
+  $$('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
+  ['today','blockers','timeline','projects','backup'].forEach(k=>$('#tab-'+k).classList.toggle('hide',k!==t));
+  if(t==='timeline'){renderProjList();renderTimeline()}
+  if(t==='blockers'){renderProjList();renderBlkBoard()}
+  if(t==='projects')renderProjects();
+  if(t==='backup')renderStats();
+  if(t==='today')renderAll();
+}
+$('#nav').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-tab]'); if(!b)return;
+  switchTab(b.dataset.tab);
+});
+
+/* ================= 初始化 ================= */
+renderAll();
+</script>
+</body>
+</html>
