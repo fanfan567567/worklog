@@ -170,6 +170,39 @@ label.fl{display:block;font-size:12px;color:var(--ink2);margin:0 0 5px;font-weig
 .mood.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
 .mood.on b{color:var(--accent)}
 
+/* 状态差应对清单 */
+.lowmood{
+  margin-top:16px;border:1px solid var(--warn);border-radius:var(--r);
+  background:var(--warn-soft);padding:15px 16px;
+}
+.lowmood.collapsed .lm-lead,
+.lowmood.collapsed .lm-cols,
+.lowmood.collapsed .lm-steps,
+.lowmood.collapsed .lm-judge{display:none}
+.lm-hd{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.lm-title{font-weight:600;font-size:14px;flex:1;min-width:0;color:var(--ink)}
+.lm-lead{font-size:12.5px;color:var(--ink2);margin:0 0 13px;line-height:1.6}
+.lm-cols{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:13px}
+.lm-col{
+  flex:1 1 220px;min-width:0;border-radius:8px;padding:11px 13px;background:var(--panel);
+  border:1px solid var(--line);
+}
+.lm-col h4{margin:0 0 7px;font-size:12.5px;font-weight:600}
+.lm-col.ok h4{color:var(--good)}
+.lm-col.no h4{color:var(--bad)}
+.lm-col ul{margin:0;padding-left:17px;font-size:12.5px;line-height:1.75;color:var(--ink)}
+.lm-steps{display:flex;flex-direction:column;gap:7px;margin-bottom:13px}
+.lm-step{
+  font-size:12.5px;line-height:1.6;color:var(--ink2);background:var(--panel);
+  border:1px solid var(--line);border-radius:8px;padding:9px 12px;
+}
+.lm-step b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px;font-size:12.5px}
+.lm-judge{
+  font-size:12.5px;line-height:1.65;color:var(--ink2);border-top:1px solid var(--line);
+  padding-top:11px;
+}
+.lm-judge b{color:var(--ink);font-weight:600}
+
 /* 卡点看板 */
 .blk{
   display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);
@@ -298,6 +331,49 @@ mark{background:var(--warn-soft);color:var(--ink);padding:0 2px;border-radius:3p
     <div class="moods" id="moods"></div>
     <div style="margin-top:12px">
       <input type="text" id="moodNote" placeholder="可选:为什么这么选?" autocomplete="off">
+    </div>
+
+    <div class="lowmood hide" id="lowMood">
+      <div class="lm-hd">
+        <span class="lm-title">状态差的日子,只做不产生决策的活</span>
+        <button class="btn sm" id="lmToggle">收起</button>
+      </div>
+      <p class="lm-lead">状态差时定的风格、写的方案,第二天状态回来通常要推翻一遍。所以今天别碰判断型的活。</p>
+      <div class="lm-cols">
+        <div class="lm-col ok">
+          <h4>可以做</h4>
+          <ul>
+            <li>改 AE 模板里的文字(纯替换)</li>
+            <li>批量导出、整理素材文件</li>
+            <li>套已有模板,只换人物名和动作</li>
+            <li>资产图改名、归档、核对清单</li>
+            <li>填这个工具复盘</li>
+            <li>收集参考图,但不写提示词</li>
+          </ul>
+        </div>
+        <div class="lm-col no">
+          <h4>别做</h4>
+          <ul>
+            <li>定新风格</li>
+            <li>从零写新提示词</li>
+            <li>决定角色造型</li>
+            <li>跟客户确认方案</li>
+            <li>评估别人的方案好坏</li>
+            <li>排优先级、定排期</li>
+          </ul>
+        </div>
+      </div>
+      <div class="lm-steps">
+        <div class="lm-step"><b>怎么开始</b>从最机械的那件开始,不要从最重要的开始。先做一件不用动脑的事把引擎点着。</div>
+        <div class="lm-step"><b>只承诺 15 分钟</b>做完可以停,不用有负罪感。实际上大多数时候你会继续做下去,但门槛要低到跨得过去。</div>
+        <div class="lm-step"><b>关掉通知</b>状态差的日子被打断一次,恢复成本是平时的两三倍。</div>
+        <div class="lm-step"><b>允许降级</b>「今天做完」改成「做完一半」。交付能推就推,别硬撑交一份你自己都不满意的东西。</div>
+        <div class="lm-step"><b>收尾</b>下班前十秒,在「明日计划」写下明天第一件事。不留这个,明天要花十几分钟回忆昨天做到哪。</div>
+      </div>
+      <div class="lm-judge">
+        <b>真状态差还是活难?</b>只有某天差、且那天活特别难 → 是活难,过了就好。
+        连续 3 天以上都差 → 不是活的问题,该休息了,别优化效率。
+      </div>
     </div>
   </div>
 
@@ -581,7 +657,16 @@ function renderMood(){
     `<div class="mood${String(d.mood)===v?' on':''}" data-mood="${v}"><b>${v}</b>${label}</div>`).join('');
   const el=$('#moodNote');
   if(el.value!==(d.moodNote||'')) el.value=d.moodNote||'';
+  const low=d.mood!=null&&+d.mood<=2;
+  const box=$('#lowMood');
+  box.classList.toggle('hide',!low);
+  box.classList.toggle('collapsed',!!DB.lmCollapsed);
+  $('#lmToggle').textContent=DB.lmCollapsed?'展开':'收起';
 }
+$('#lmToggle').addEventListener('click',()=>{
+  DB.lmCollapsed=!DB.lmCollapsed;
+  save(); renderMood();
+});
 $('#moods').addEventListener('click',e=>{
   const m=e.target.closest('[data-mood]'); if(!m)return;
   const d=day(cur), v=m.dataset.mood;
@@ -767,7 +852,10 @@ function mdDay(d){
   const x=DB.days[d];
   if(!x||!hasContent(d))return '';
   const L=[`# ${d} ${weekday(d)}`,''];
-  if(x.mood!=null)L.push(`状态:${x.mood}/5${x.moodNote?' — '+x.moodNote:''}`,'');
+  if(x.mood!=null){
+    L.push(`状态:${x.mood}/5${x.moodNote?' — '+x.moodNote:''}`,'');
+    if(+x.mood<=2)L.push('> 状态差的日子。原则:只做不产生决策的活。','');
+  }
   if(x.focus&&x.focus.length){
     L.push('## 今日焦点');
     x.focus.forEach((f,i)=>L.push(`${i+1}. ${f.done?'~~':''}${f.text}${f.done?'~~':''}`));
